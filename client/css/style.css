@@ -1,3 +1,17 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --bg: #fff8ef;
+  --ink: #242321;
+  --muted: #858078;
+  --orange: #ff7139;
+  --orange-dark: #e95c28;
+  --peach: #ffeadb;
+  --yellow: #ffd58a;
+  --white: #ffffff;
+  --border: #eee6dc;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -5,190 +19,500 @@
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
-  background: #f8f7fc;
-  color: #25213a;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  overflow-x: hidden;
 }
 
+/* HEADER */
+
 header {
+  width: min(1160px, 88%);
+  margin: auto;
+  padding: 15px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 25px 8%;
 }
 
 header h2 {
-  color: #252850;
+  font-family: "Outfit", sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
 }
 
-header a {
-  text-decoration: none;
-  color: #252850;
-  font-weight: 500;
+header h2::first-letter {
+  color: var(--orange);
 }
+
+header nav a {
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  padding: 11px 19px;
+  transition: 0.25s ease;
+}
+
+header nav a:hover {
+  background: var(--ink);
+  color: white;
+}
+
+/* MAIN */
 
 main {
-  max-width: 1100px;
-  margin: 80px auto;
-  padding: 0 20px;
+  width: min(1000px, 88%);
+  margin: auto;
+  padding: 20px 0 20px;
 }
 
+/* HERO */
+
 .hero {
+  position: relative;
   text-align: center;
-  margin-bottom: 55px;
+  margin-bottom: 45px;
+}
+
+.hero::before {
+  content: "✳";
+  position: absolute;
+  left: 12%;
+  top: 0;
+  color: var(--orange);
+  font-size: 40px;
+  transform: rotate(-15deg);
+}
+
+.hero::after {
+  content: "✦";
+  position: absolute;
+  right: 13%;
+  bottom: 0;
+  color: #e9ad50;
+  font-size: 38px;
 }
 
 .hero h1 {
-  font-size: 48px;
-  margin-bottom: 15px;
+  max-width: 780px;
+  margin: 0 auto 20px;
+  font-family: "Outfit", sans-serif;
+  font-size: clamp(48px, 7vw, 78px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -4px;
 }
 
 .hero h1 span {
-  color: #252850;
+  position: relative;
+  display: inline-block;
+  color: var(--orange);
+}
+
+.hero h1 span::after {
+  content: "";
+  position: absolute;
+  height: 9px;
+  left: 2px;
+  right: 2px;
+  bottom: -5px;
+  border-radius: 20px;
+  background: var(--yellow);
+  z-index: -1;
 }
 
 .hero p {
-  color: #252850;
-  font-size: 17px;
-  line-height: 1.6;
+  max-width: 450px;
+  margin: auto;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.8;
 }
 
+/* ACTION CARDS */
+
 .actions {
-  display: flex;
-  gap: 25px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 22px;
+  align-items: stretch;
 }
 
 .card {
-  background: white;
-  padding: 35px;
-  border-radius: 15px;
-  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.05);
+  position: relative;
+  overflow: hidden;
+  min-height: 260px;
+  padding: 28px;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* CREATE CARD */
+
+.card:first-child {
+  background: var(--orange);
+  color: white;
+  box-shadow: 0 18px 40px rgba(255, 113, 57, 0.16);
+}
+
+.card:first-child::after {
+  content: "?";
+  position: absolute;
+  right: 20px;
+  top: -48px;
+  font-family: "Outfit", sans-serif;
+  font-size: 230px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.13);
+  transform: rotate(12deg);
+  pointer-events: none;
 }
 
 .card h2 {
-  margin-bottom: 15px;
+  position: relative;
+  z-index: 1;
+  font-family: "Outfit", sans-serif;
+  font-size: 29px;
+  letter-spacing: -1px;
+  margin-bottom: 10px;
 }
 
 .card p {
-  color: #252850;
-  line-height: 1.6;
+  position: relative;
+  z-index: 1;
+  max-width: 330px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  line-height: 1.8;
   margin-bottom: 25px;
 }
 
-.card button {
+.card:first-child button {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  min-width: 160px;
+  padding: 14px 23px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ink);
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.card:first-child button:hover {
+  background: white;
+  color: var(--ink);
+  transform: translateY(-3px);
+}
+
+/* JOIN CARD */
+
+.card:nth-child(2) {
+  background: #292824;
+  color: white;
+  border: 1px solid #292824;
+  box-shadow: 0 15px 35px rgba(30, 27, 22, 0.08);
+  gap: 16px;
+}
+
+.card:nth-child(2)::before {
+  content: "JOIN THE FUN";
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--yellow);
+  margin-bottom: 7px;
+}
+
+.card:nth-child(2) input {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #514e46;
+  border-radius: 10px;
+  outline: none;
+  background: #35332e;
+  color: white;
+  font-family: inherit;
+  font-size: 15px;
+  transition: 0.2s ease;
+}
+
+.card:nth-child(2) input::placeholder {
+  color: #a8a39a;
+}
+
+.card:nth-child(2) input:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(255, 113, 57, 0.15);
+}
+
+.card:nth-child(2) button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.card:nth-child(2) button:hover {
+  background: var(--orange);
+  color: white;
+}
+
+/* LOBBY */
+
+.lobby {
+  max-width: 510px;
+  margin: 45px auto 0;
+  padding: 25px;
+  text-align: center;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 15px 45px rgba(50, 40, 25, 0.07);
+  animation: appear 0.35s ease;
+}
+
+.lobby h2 {
+  font-family: "Outfit", sans-serif;
+  font-size: 30px;
+  letter-spacing: -1px;
+  margin-bottom: 6px;
+}
+
+.lobby p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.room-code {
+  display: inline-block;
+  margin: 22px 0;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: var(--peach);
+  color: var(--orange-dark);
+  font-family: "Outfit", sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 7px;
+}
+
+#copy-code-btn {
+  display: block;
   width: 100%;
   padding: 14px;
   border: none;
-  border-radius: 8px;
-  background: #252850;
+  border-radius: 10px;
+  background: var(--orange);
   color: white;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.card button:hover {
-  background: #353972;
-}
-
-.card input {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid #252850;
-  border-radius: 8px;
-  margin-bottom: 15px;
-  font-size: 15px;
-  outline: none;
-}
-
-.card input:focus {
-  border-color: #5359ad;
-}
-
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #999;
+  font-family: inherit;
   font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
 }
 
-@media (max-width: 700px) {
-  main {
-    margin: 50px auto;
-  }
-  .hero h1 {
-    font-size: 36px;
-  }
-  .actions {
-    flex-direction: column;
-  }
-  header {
-    padding: 20px;
-  }
+#copy-code-btn:hover {
+  background: var(--orange-dark);
 }
+
+.lobby strong {
+  color: var(--orange-dark);
+}
+
+/* DIALOG */
 
 .host-dialog {
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  padding: 1.5rem;
-  width: min(90vw, 360px);
+  width: min(90%, 410px);
   margin: auto;
+  padding: 25px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.18);
+  animation: appear 0.2s ease;
 }
 
 .host-dialog::backdrop {
-  background: transparent;
+  background: rgba(30, 27, 22, 0.55);
   backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .host-dialog h2 {
-  margin: 0 0 1rem;
-  font-size: 1.15rem;
+  font-family: "Outfit", sans-serif;
+  font-size: 28px;
+  margin-bottom: 24px;
 }
 
 .host-dialog label {
   display: block;
-  font-size: 0.85rem;
-  margin-bottom: 0.35rem;
-  color: #444;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .host-dialog input {
   width: 100%;
-  box-sizing: border-box;
-  padding: 0.5rem 0.75rem;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
   font: inherit;
+  font-size: 14px;
+}
+
+.host-dialog input:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(255, 113, 57, 0.12);
 }
 
 .host-dialog .dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
+  gap: 10px;
+  margin-top: 20px;
 }
 
 .host-dialog .dialog-actions button {
-  font: inherit;
-  padding: 0.5rem 0.9rem;
-  cursor: pointer;
-  background: #252850;
+  padding: 12px 22px;
   border: none;
+  border-radius: 9px;
+  background: var(--orange);
   color: white;
-  border-radius: 8px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .host-dialog .dialog-actions button:hover {
-  background: #353972;
+  background: var(--orange-dark);
 }
 
 #host-cancel {
-  background: #ccc;
-  color: #252850;
+  background: #f0ede8;
+  color: var(--ink);
+}
+
+#host-cancel:hover {
+  background: #e5dfd5;
 }
 
 .host-dialog #host-error {
-  color: red;
-  font-size: 0.85rem;
-  margin-top: 0.35rem;
-  min-height: 1.1em; /* reserves a line so the dialog doesn't jump */
+  min-height: 18px;
+  margin-top: 7px;
+  color: #d83d3d;
+  font-size: 12px;
+}
+
+/* FOOTER */
+
+footer {
+  margin-top: auto;
+  padding: 25px 15px;
+  text-align: center;
+  color: #989187;
+  font-size: 12px;
+}
+
+/* ANIMATIONS */
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+  header {
+    width: 90%;
+    padding: 22px 0;
+  }
+
+  main {
+    width: 90%;
+    padding: 45px 0 60px;
+  }
+
+  .hero {
+    margin-bottom: 45px;
+  }
+
+  .hero h1 {
+    font-size: clamp(43px, 10vw, 60px);
+    letter-spacing: -2.5px;
+  }
+
+  .hero::before {
+    left: 1%;
+    font-size: 26px;
+  }
+
+  .hero::after {
+    right: 1%;
+    font-size: 25px;
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    min-height: 225px;
+    padding: 30px;
+  }
+
+  .lobby {
+    padding: 30px 22px;
+  }
+
+  .room-code {
+    font-size: 28px;
+    letter-spacing: 5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero h1 {
+    font-size: 40px;
+  }
+
+  .card {
+    padding: 24px;
+  }
+
+  .host-dialog {
+    padding: 25px;
+  }
 }
