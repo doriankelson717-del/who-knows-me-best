@@ -25,7 +25,7 @@ header h2 {
 header a {
   text-decoration: none;
   color: #252850;
-  font-size: 500;
+  font-weight: 500;
 }
 
 main {
@@ -149,7 +149,7 @@ footer {
 .host-dialog label {
   display: block;
   font-size: 0.85rem;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
   color: #444;
 }
 
@@ -189,5 +189,6 @@ footer {
 .host-dialog #host-error {
   color: red;
   font-size: 0.85rem;
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
+  min-height: 1.1em; /* reserves a line so the dialog doesn't jump */
 }
