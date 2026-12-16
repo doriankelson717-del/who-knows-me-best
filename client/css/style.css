@@ -1,0 +1,193 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f8f7fc;
+  color: #25213a;
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px 8%;
+}
+
+header h2 {
+  color: #252850;
+}
+
+header a {
+  text-decoration: none;
+  color: #252850;
+  font-size: 500;
+}
+
+main {
+  max-width: 1100px;
+  margin: 80px auto;
+  padding: 0 20px;
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 55px;
+}
+
+.hero h1 {
+  font-size: 48px;
+  margin-bottom: 15px;
+}
+
+.hero h1 span {
+  color: #252850;
+}
+
+.hero p {
+  color: #252850;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  gap: 25px;
+}
+
+.card {
+  background: white;
+  padding: 35px;
+  border-radius: 15px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.05);
+}
+
+.card h2 {
+  margin-bottom: 15px;
+}
+
+.card p {
+  color: #252850;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.card button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: #252850;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.card button:hover {
+  background: #353972;
+}
+
+.card input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #252850;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  font-size: 15px;
+  outline: none;
+}
+
+.card input:focus {
+  border-color: #5359ad;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #999;
+  font-size: 14px;
+}
+
+@media (max-width: 700px) {
+  main {
+    margin: 50px auto;
+  }
+  .hero h1 {
+    font-size: 36px;
+  }
+  .actions {
+    flex-direction: column;
+  }
+  header {
+    padding: 20px;
+  }
+}
+
+.host-dialog {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 1.5rem;
+  width: min(90vw, 360px);
+  margin: auto;
+}
+
+.host-dialog::backdrop {
+  background: transparent;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.host-dialog h2 {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+}
+
+.host-dialog label {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+  color: #444;
+}
+
+.host-dialog input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+}
+
+.host-dialog .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.host-dialog .dialog-actions button {
+  font: inherit;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  background: #252850;
+  border: none;
+  color: white;
+  border-radius: 8px;
+}
+
+.host-dialog .dialog-actions button:hover {
+  background: #353972;
+}
+
+#host-cancel {
+  background: #ccc;
+  color: #252850;
+}
+
+.host-dialog #host-error {
+  color: red;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
