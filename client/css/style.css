@@ -562,3 +562,61 @@ footer {
   font-size: 0.75rem;
   font-weight: 500;
 }
+
+.question-list {
+  list-style: none;
+  padding: 0;
+  margin: 15px 0;
+  text-align: left;
+}
+
+.question-list li {
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  background: #f8f7fc;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+#add-question-form {
+  text-align: left;
+  margin-top: 20px;
+}
+
+#add-question-form label {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+  color: #444;
+}
+
+#add-question-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  margin-bottom: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+#add-question-form button {
+  font: inherit;
+  padding: 0.6rem 1.2rem;
+  cursor: pointer;
+  background: #252850;
+  border: none;
+  color: white;
+  border-radius: 8px;
+}
+
+#add-question-form button:hover {
+  background: #353972;
+}
+
+#question-error {
+  color: red;
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+  min-height: 1.1em;
+}

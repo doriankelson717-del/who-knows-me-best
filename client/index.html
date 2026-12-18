@@ -40,8 +40,32 @@
                 <button id="copy-code-btn" type="button">Copy</button>
             </div>
             <p id="lobby-message"></p>
+
             <h3>Players</h3>
             <ul id="player-list" class="player-list"></ul>
+
+            <!-- question builder -->
+            <div id="host-question-area" hidden>
+                <h3>Your questions</h3>
+                <ul id="question-list" class="question-list"></ul>
+
+                <form id="add-question-form">
+                    <label for="question-text">Question</label>
+                    <input type="text" id="question-text" placeholder="e.g. What's my favorite food?"
+                        autocomplete="off">
+
+                    <label for="correct-answer">Correct answer</label>
+                    <input type="text" id="correct-answer" placeholder="e.g. pizza" autocomplete="off">
+
+                    <p id="question-error" role="alert"></p>
+
+                    <div class="dialog-actions">
+                        <button type="submit" id="add-question-btn">Add question</button>
+                    </div>
+                </form>
+            </div>
+
+            <p id="waiting-message" hidden>Waiting for the host to add questions…</p>
         </section>
     </main>
     <footer>

@@ -21,26 +21,43 @@ const roomCodeDisplay = document.getElementById("room-code-display");
 const playerList = document.getElementById("player-list");
 const copyCodeBtn = document.getElementById("copy-code-btn");
 
+const hostQuestionArea = document.getElementById("host-question-area");
+const questionList = document.getElementById("question-list");
+const addQuestionForm = document.getElementById("add-question-form");
+const questionText = document.getElementById("question-text");
+const correctAnswer = document.getElementById("correct-answer");
+const questionError = document.getElementById("question-error");
+const waitingMessage = document.getElementById("waiting-message");
+
 // ---- State ----
 let pendingJoinCode = null;
 
+let currentRoomCode = null;
+let currentPlayerId = null;
+
 function renderLobby({ roomCode, playerId, players }) {
+    currentRoomCode = roomCode;
+    currentPlayerId = playerId;
+
     roomCodeDisplay.textContent = roomCode;
 
     const me = players.find((p) => p.id === playerId);
     if (me.isHost) {
         lobbyTitle.textContent = "Room Created 🎉";
         lobbyMessage.textContent = `You are hosting as ${me.name}`;
+        hostQuestionArea.hidden = false;
+        waitingMessage.hidden = true;
+        loadQuestions();
     } else {
         lobbyTitle.textContent = "You Joined! 🎉";
         lobbyMessage.textContent = `You are playing as ${me.name}`;
+        hostQuestionArea.hidden = true;
+        waitingMessage.hidden = false;
     }
 
-    // Render players list
     playerList.innerHTML = "";
     players.forEach((player) => {
         const li = document.createElement("li");
-
         const nameSpan = document.createElement("span");
         nameSpan.textContent = player.name;
         li.appendChild(nameSpan);
@@ -51,13 +68,10 @@ function renderLobby({ roomCode, playerId, players }) {
             badge.className = "badge";
             li.appendChild(badge);
         }
-
         if (player.id === playerId) li.classList.add("is-me");
-
         playerList.appendChild(li);
     });
 
-    // Show lobby, hide homepage
     document.querySelector(".hero").hidden = true;
     document.querySelector(".actions").hidden = true;
     lobbySection.hidden = false;
@@ -195,5 +209,76 @@ copyCodeBtn.addEventListener("click", async () => {
         setTimeout(() => {
             copyCodeBtn.textContent = "Copy";
         }, 1500);
+    }
+});
+
+// ---- Question list rendering ----
+async function loadQuestions() {
+    if (!currentRoomCode) return;
+
+    try {
+        const response = await fetch(`http://localhost:3000/api/rooms/${currentRoomCode}/questions`);
+        if (!response.ok) return;
+
+        const { questions } = await response.json();
+        renderQuestions(questions);
+    } catch (err) {
+        console.error("Failed to load questions:", err);
+    }
+}
+
+function renderQuestions(questions) {
+    questionList.innerHTML = "";
+
+    questions.forEach((q) => {
+        const li = document.createElement("li");
+        li.textContent = `${q.position}. ${q.text}`;
+        questionList.appendChild(li);
+    });
+}
+
+// ---- Add question ----
+addQuestionForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    questionError.textContent = "";
+
+    const text = questionText.value.trim();
+    const answer = correctAnswer.value.trim();
+
+    if (!text) {
+        questionError.textContent = "Question cannot be empty.";
+        return;
+    }
+    if (!answer) {
+        questionError.textContent = "Correct answer cannot be empty.";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `http://localhost:3000/api/rooms/${currentRoomCode}/questions`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    playerId: currentPlayerId,
+                    questionText: text,
+                    correctAnswer: answer,
+                }),
+            }
+        );
+
+        if (!response.ok) {
+            const err = await response.json();
+            questionError.textContent = err.error || "Could not add question.";
+            return;
+        }
+
+        addQuestionForm.reset();
+        questionText.focus();
+        await loadQuestions();
+    } catch (err) {
+        questionError.textContent = "Network error.";
+        console.error(err);
     }
 });
