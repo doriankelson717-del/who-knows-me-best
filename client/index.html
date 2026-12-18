@@ -31,14 +31,17 @@
                 <button id="join-room-btn">Join Room</button>
             </div>
         </section>
+
         <section id="lobby" class="lobby" hidden>
-            <h2>Room Created</h2>
+            <h2 id="lobby-title">Room Created 🎉</h2>
             <p>Share this code with your friends:</p>
-            <div class="room-code-wrapper">
+            <div class="room-code-row">
                 <div id="room-code-display" class="room-code"></div>
                 <button id="copy-code-btn" type="button">Copy</button>
             </div>
-            <p>You are hosting as <strong id="lobby-host-name"></strong></p>
+            <p id="lobby-message"></p>
+            <h3>Players</h3>
+            <ul id="player-list" class="player-list"></ul>
         </section>
     </main>
     <footer>
@@ -56,6 +59,21 @@
             <div class="dialog-actions">
                 <button type="button" id="host-cancel">Cancel</button>
                 <button type="submit" id="host-create">Create</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="host-dialog" id="join-dialog">
+        <form id="join-form" method="dialog">
+            <h2>Join Room</h2>
+
+            <label for="player-name">Your name</label>
+            <input type="text" name="player-name" id="player-name" placeholder="e.g., Sarah" autocomplete="off">
+            <p id="join-error" role="alert"></p>
+
+            <div class="dialog-actions">
+                <button type="button" id="join-cancel">Cancel</button>
+                <button type="submit" id="join-confirm">Join</button>
             </div>
         </form>
     </dialog>
