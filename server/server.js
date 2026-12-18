@@ -187,6 +187,127 @@ app.post("/api/rooms/:code/join", async (req, res) => {
     }
 });
 
+// Add a question (host only)
+app.post("/api/rooms/:code/questions", async (req, res) => {
+    const code = req.params.code;
+    const { playerId, questionText, correctAnswer } = req.body || {};
+
+    // --- Validate input ---
+    if (typeof playerId !== "string" || !playerId) {
+        return res.status(400).json({ error: "playerId is required." });
+    }
+
+    const text = typeof questionText === "string" ? questionText.trim() : "";
+    const answer = typeof correctAnswer === "string" ? correctAnswer.trim() : "";
+
+    if (!text || text.length > 200) {
+        return res.status(400).json({ error: "Question must be between 1 and 200 characters." });
+    }
+    if (!answer || answer.length > 100) {
+        return res.status(400).json({ error: "Answer must be between 1 and 100 characters." });
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        // --- Find the room ---
+        const roomResult = await client.query(
+            "SELECT id, status FROM rooms WHERE code = $1",
+            [code]
+        );
+        if (roomResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ error: "Room not found." });
+        }
+        const room = roomResult.rows[0];
+
+        // --- Only in lobby ---
+        if (room.status !== "lobby") {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ error: "Cannot add questions after the game has started." });
+        }
+
+        // --- Verify player exists, belongs to this room, is host ---
+        const playerResult = await client.query(
+            "SELECT is_host FROM players WHERE id = $1 AND room_id = $2",
+            [playerId, room.id]
+        );
+        if (playerResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "Player not found in this room." });
+        }
+        if (!playerResult.rows[0].is_host) {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "Only the host can add questions." });
+        }
+
+        // --- Check count ---
+        const countResult = await client.query(
+            "SELECT COUNT(*)::int AS count FROM questions WHERE room_id = $1",
+            [room.id]
+        );
+        if (countResult.rows[0].count >= 10) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ error: "Room already has 10 questions (maximum)." });
+        }
+
+        // --- Insert question ---
+        const position = countResult.rows[0].count + 1;
+        const questionResult = await client.query(
+            `INSERT INTO questions (room_id, text, correct_answer, position)
+             VALUES ($1, $2, $3, $4)
+             RETURNING id, text, position`,
+            [room.id, text, answer, position]
+        );
+
+        await client.query("COMMIT");
+
+        const q = questionResult.rows[0];
+        res.status(201).json({
+            id: q.id,
+            text: q.text,
+            position: q.position,
+        });
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Database error." });
+    } finally {
+        client.release();
+    }
+});
+
+// List questions
+app.get("/api/rooms/:code/questions", async (req, res) => {
+    try {
+        const roomResult = await pool.query(
+            "SELECT id FROM rooms WHERE code = $1",
+            [req.params.code]
+        );
+        if (roomResult.rows.length === 0) {
+            return res.status(404).json({ error: "Room not found." });
+        }
+        const room = roomResult.rows[0];
+
+        const questionsResult = await pool.query(
+            "SELECT id, text, position FROM questions WHERE room_id = $1 ORDER BY position ASC",
+            [room.id]
+        );
+
+        res.json({
+            questions: questionsResult.rows.map((q) => ({
+                id: q.id,
+                text: q.text,
+                position: q.position,
+            })),
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Database error." });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });
