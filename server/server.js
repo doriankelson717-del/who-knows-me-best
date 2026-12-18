@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { randomUUID } from "crypto";
+import pool from "./db.js"
 
 const app = express();
 app.use(cors());
@@ -8,22 +8,12 @@ app.use(express.json());
 
 const PORT = 3000;
 
-const rooms = new Map();
-
-function generateRoomCode() {
-    let code;
-    do {
-        code = String(Math.floor(100000 + Math.random() * 900000));
-    } while (rooms.has(code));
-    return code;
-}
-
 app.get("/", (req, res) => {
     res.send("Who knows me best API is running");
 });
 
 // Create room
-app.post("/api/rooms", (req, res) => {
+app.post("/api/rooms", async (req, res) => {
     const { hostName } = req.body || {};
     const name = typeof hostName === "string" ? hostName.trim() : "";
 
@@ -31,39 +21,94 @@ app.post("/api/rooms", (req, res) => {
         return res.status(400).json({ error: "Host name must be between 1 and 20 characters." });
     }
 
-    const roomCode = generateRoomCode();
-    const hostPlayer = { id: randomUUID(), name, isHost: true };
-    const room = {
-        roomCode,
-        players: [hostPlayer],
-        status: "lobby",
-        createdAt: Date.now(),
-    };
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
 
-    rooms.set(roomCode, room);
+        let roomCode;
+        let roomId;
 
-    res.status(201).json({
-        roomCode,
-        playerId: hostPlayer.id,
-        players: room.players,
-    });
+        for (let attempt = 0; attempt < 5; attempt++) {
+            roomCode = String(Math.floor(100000 + Math.random() * 900000));
+            try {
+                const result = await client.query(
+                    "INSERT INTO rooms (code) VALUES ($1) RETURNING id",
+                    [roomCode]
+                );
+                roomId = result.rows[0].id;
+                break;
+            } catch (err) {
+                if (err.code === "23505") continue; // duplicate code, retry
+                throw err;
+            }
+        }
+
+        if (!roomId) {
+            throw new Error("Could not generate a unique room code");
+        }
+
+        const playerResult = await client.query(
+            "INSERT INTO players (room_id, name, is_host) VALUES ($1, $2, TRUE) RETURNING id, name, is_host",
+            [roomId, name]
+        );
+
+        await client.query("COMMIT");
+
+        const hostPlayer = playerResult.rows[0];
+
+        res.status(201).json({
+            roomCode,
+            playerId: hostPlayer.id,
+            players: [{
+                id: hostPlayer.id,
+                name: hostPlayer.name,
+                isHost: hostPlayer.is_host,
+            }],
+        });
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Database error." });
+    } finally {
+        client.release();
+    }
 });
 
 // Get room info (for validating a code before opening the join dialog)
-app.get("/api/rooms/:code", (req, res) => {
-    const room = rooms.get(req.params.code);
-    if (!room) {
-        return res.status(404).json({ error: "Room not found." });
+app.get("/api/rooms/:code", async (req, res) => {
+    try {
+        const roomResult = await pool.query(
+            "SELECT id, code, status FROM rooms WHERE code = $1", [req.params.code]
+        );
+
+        if (roomResult.rows.length === 0) {
+            return res.status(404).json({ error: "Room not found." });
+        }
+
+        const room = roomResult.rows[0];
+
+        const playersResult = await pool.query(
+            "SELECT id, name, is_host FROM players WHERE room_id = $1 ORDER BY joined_at ASC", [room.id]
+        );
+
+
+        res.json({
+            roomCode: room.code,
+            status: room.status,
+            players: playersResult.rows.map((p) => ({
+                id: p.id,
+                name: p.name,
+                isHost: p.is_host,
+            }))
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Database error." })
     }
-    res.json({
-        roomCode: room.roomCode,
-        players: room.players,
-        status: room.status,
-    });
 });
 
 // Join room
-app.post("/api/rooms/:code/join", (req, res) => {
+app.post("/api/rooms/:code/join", async (req, res) => {
     const code = req.params.code;
     const { playerName } = req.body || {};
     const name = typeof playerName === "string" ? playerName.trim() : "";
@@ -72,31 +117,74 @@ app.post("/api/rooms/:code/join", (req, res) => {
         return res.status(400).json({ error: "Player name must be between 1 and 20 characters." });
     }
 
-    const room = rooms.get(code);
-    if (!room) {
-        return res.status(404).json({ error: "Room not found." });
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const roomResult = await client.query(
+            "SELECT id, status FROM rooms WHERE code = $1",
+            [code]
+        );
+
+        if (roomResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ error: "Room not found." });
+        }
+
+        const room = roomResult.rows[0];
+
+        if (room.status !== "lobby") {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ error: "Game has already started." });
+        }
+
+        const countResult = await client.query(
+            "SELECT COUNT(*)::int AS count FROM players WHERE room_id = $1",
+            [room.id]
+        );
+        if (countResult.rows[0].count >= 10) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ error: "Room is full." });
+        }
+
+        let player;
+        try {
+            const playerResult = await client.query(
+                "INSERT INTO players (room_id, name, is_host) VALUES ($1, $2, FALSE) RETURNING id, name, is_host",
+                [room.id, name]
+            );
+            player = playerResult.rows[0];
+        } catch (err) {
+            if (err.code === "23505") {
+                await client.query("ROLLBACK");
+                return res.status(409).json({ error: "That name is already taken in this room." });
+            }
+            throw err;
+        }
+
+        const playersResult = await client.query(
+            "SELECT id, name, is_host FROM players WHERE room_id = $1 ORDER BY joined_at ASC",
+            [room.id]
+        );
+
+        await client.query("COMMIT");
+
+        res.status(201).json({
+            roomCode: code,
+            playerId: player.id,
+            players: playersResult.rows.map((p) => ({
+                id: p.id,
+                name: p.name,
+                isHost: p.is_host,
+            })),
+        });
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Database error." });
+    } finally {
+        client.release();
     }
-
-    if (room.status !== "lobby") {
-        return res.status(409).json({ error: "Game has already started." });
-    }
-
-    if (room.players.length >= 10) {
-        return res.status(409).json({ error: "Room is full." });
-    }
-
-    if (room.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
-        return res.status(409).json({ error: "That name is already taken in this room." });
-    }
-
-    const player = { id: randomUUID(), name, isHost: false };
-    room.players.push(player);
-
-    res.status(201).json({
-        roomCode: code,
-        playerId: player.id,
-        players: room.players,
-    });
 });
 
 app.listen(PORT, () => {
