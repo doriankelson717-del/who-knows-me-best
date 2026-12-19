@@ -15,6 +15,131 @@ const io = new Server(httpServer, {
     },
 });
 
+const activeQuestions = new Map();
+// Map<roomCode, { questionId, position, total, deadline, timerId }>
+
+const QUESTION_DURATION_MS = 15000;
+const BETWEEN_QUESTIONS_MS = 3000;
+
+async function startQuestion(code, position) {
+    try {
+        const roomResult = await pool.query(
+            "SELECT id FROM rooms WHERE code = $1",
+            [code]
+        );
+        if (roomResult.rows.length === 0) return;
+        const room = roomResult.rows[0];
+
+        const questionsResult = await pool.query(
+            "SELECT id, text, position FROM questions WHERE room_id = $1 ORDER BY position ASC",
+            [room.id]
+        );
+        const questions = questionsResult.rows;
+        const total = questions.length;
+
+        if (position > total) {
+            await finishGame(code);
+            return;
+        }
+
+        const question = questions[position - 1];
+        const deadline = Date.now() + QUESTION_DURATION_MS;
+
+        const timerId = setTimeout(() => endQuestion(code), QUESTION_DURATION_MS);
+        activeQuestions.set(code, {
+            questionId: question.id,
+            position,
+            total,
+            deadline,
+            timerId,
+        });
+
+        io.to(code).emit("question-start", {
+            id: question.id,
+            text: question.text,
+            position,
+            total,
+            deadline,
+        });
+    } catch (err) {
+        console.error("startQuestion error:", err);
+    }
+}
+
+async function endQuestion(code) {
+    const state = activeQuestions.get(code);
+    if (!state) return;
+
+    try {
+        const answerResult = await pool.query(
+            "SELECT correct_answer FROM questions WHERE id = $1",
+            [state.questionId]
+        );
+        const correctAnswer = answerResult.rows[0]?.correct_answer || "";
+
+        const roomResult = await pool.query(
+            "SELECT id FROM rooms WHERE code = $1",
+            [code]
+        );
+        const roomId = roomResult.rows[0].id;
+
+        const scoresResult = await pool.query(
+            "SELECT id, name, score FROM players WHERE room_id = $1 ORDER BY score DESC",
+            [roomId]
+        );
+
+        io.to(code).emit("question-end", {
+            correctAnswer,
+            scores: scoresResult.rows.map((p) => ({
+                id: p.id,
+                name: p.name,
+                score: p.score,
+            })),
+        });
+
+        activeQuestions.delete(code);
+
+        if (state.position >= state.total) {
+            setTimeout(() => finishGame(code), BETWEEN_QUESTIONS_MS);
+        } else {
+            setTimeout(() => startQuestion(code, state.position + 1), BETWEEN_QUESTIONS_MS);
+        }
+    } catch (err) {
+        console.error("endQuestion error:", err);
+    }
+}
+
+async function finishGame(code) {
+    try {
+        const roomResult = await pool.query(
+            "SELECT id FROM rooms WHERE code = $1",
+            [code]
+        );
+        if (roomResult.rows.length === 0) return;
+        const roomId = roomResult.rows[0].id;
+
+        await pool.query(
+            "UPDATE rooms SET status = 'finished' WHERE id = $1",
+            [roomId]
+        );
+
+        const scoresResult = await pool.query(
+            "SELECT id, name, score FROM players WHERE room_id = $1 ORDER BY score DESC",
+            [roomId]
+        );
+
+        io.to(code).emit("game-finished", {
+            scores: scoresResult.rows.map((p) => ({
+                id: p.id,
+                name: p.name,
+                score: p.score,
+            })),
+        });
+    } catch (err) {
+        console.error("finishGame error:", err);
+    }
+}
+
 const PORT = 3000;
 
 app.get("/", (req, res) => {
@@ -380,12 +505,7 @@ app.post("/api/rooms/:code/start", async (req, res) => {
         const firstQuestion = questionsResult.rows[0];
 
         io.to(code).emit("game-started", { totalQuestions });
-        io.to(code).emit("question-start", {
-            id: firstQuestion.id,
-            text: firstQuestion.text,
-            position: firstQuestion.position,
-            total: totalQuestions,
-        });
+        startQuestion(code, 1);
 
         res.json({ ok: true });
     } catch (err) {

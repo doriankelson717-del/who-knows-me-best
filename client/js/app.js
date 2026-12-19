@@ -44,10 +44,14 @@ const gameSection = document.getElementById("game");
 const gameProgress = document.getElementById("game-progress");
 const gameQuestionText = document.getElementById("game-question-text");
 
+const gameTimer = document.getElementById("game-timer");
+const gameFeedback = document.getElementById("game-feedback");
+
 // ---- State ----
 let pendingJoinCode = null;
 let currentRoomCode = null;
 let currentPlayerId = null;
+let timerInterval = null;
 
 // ---- Player list rendering ----
 function renderPlayerList(players) {
@@ -361,7 +365,52 @@ socket.on("game-started", () => {
     gameSection.hidden = false;
 });
 
-socket.on("question-start", ({ id, text, position, total }) => {
+socket.on("question-start", ({ id, text, position, total, deadline }) => {
     gameProgress.textContent = `Question ${position} of ${total}`;
     gameQuestionText.textContent = text;
+    gameQuestionText.style.opacity = "1";
+
+    // Hide feedback from previous question, show timer
+    gameFeedback.hidden = true;
+    gameTimer.hidden = false;
+
+    // Start (or restart) the countdown
+    clearInterval(timerInterval);
+    updateTimer(deadline);
+    timerInterval = setInterval(() => updateTimer(deadline), 100);
+});
+
+function updateTimer(deadline) {
+    const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    gameTimer.textContent = remaining;
+    if (remaining === 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+}
+
+socket.on("question-end", ({ correctAnswer }) => {
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    gameTimer.hidden = true;
+    gameQuestionText.style.opacity = "0.5";
+    gameFeedback.hidden = false;
+    gameFeedback.textContent = `Time's up! Correct answer: ${correctAnswer}`;
+});
+
+socket.on("game-finished", ({ scores }) => {
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    gameProgress.textContent = "Game Over";
+    gameTimer.hidden = true;
+    gameFeedback.hidden = true;
+    gameQuestionText.style.opacity = "1";
+
+    if (scores.length > 0) {
+        gameQuestionText.textContent = `${scores[0].name} wins with ${scores[0].score} points!`;
+    } else {
+        gameQuestionText.textContent = "Game finished.";
+    }
 });
