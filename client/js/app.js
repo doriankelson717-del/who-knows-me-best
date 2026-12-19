@@ -1,3 +1,13 @@
+const socket = io("http://localhost:3000");
+
+socket.on("connect", () => {
+    console.log("Socket.IO connected:", socket.id);
+});
+
+socket.on("disconnect", () => {
+    console.log("Socket.IO disconnected");
+});
+
 const joinRoomBtn = document.getElementById("join-room-btn");
 const roomCodeInput = document.getElementById("room-code");
 
@@ -31,10 +41,32 @@ const waitingMessage = document.getElementById("waiting-message");
 
 // ---- State ----
 let pendingJoinCode = null;
-
 let currentRoomCode = null;
 let currentPlayerId = null;
 
+// ---- Player list rendering ----
+function renderPlayerList(players) {
+    playerList.innerHTML = "";
+    players.forEach((player) => {
+        const li = document.createElement("li");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = player.name;
+        li.appendChild(nameSpan);
+
+        if (player.isHost) {
+            const badge = document.createElement("span");
+            badge.textContent = "Host";
+            badge.className = "badge";
+            li.appendChild(badge);
+        }
+
+        if (player.id === currentPlayerId) li.classList.add("is-me");
+        playerList.appendChild(li);
+    });
+}
+
+// ---- Lobby ----
 function renderLobby({ roomCode, playerId, players }) {
     currentRoomCode = roomCode;
     currentPlayerId = playerId;
@@ -55,26 +87,14 @@ function renderLobby({ roomCode, playerId, players }) {
         waitingMessage.hidden = false;
     }
 
-    playerList.innerHTML = "";
-    players.forEach((player) => {
-        const li = document.createElement("li");
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = player.name;
-        li.appendChild(nameSpan);
-
-        if (player.isHost) {
-            const badge = document.createElement("span");
-            badge.textContent = "Host";
-            badge.className = "badge";
-            li.appendChild(badge);
-        }
-        if (player.id === playerId) li.classList.add("is-me");
-        playerList.appendChild(li);
-    });
+    renderPlayerList(players);
 
     document.querySelector(".hero").hidden = true;
     document.querySelector(".actions").hidden = true;
     lobbySection.hidden = false;
+
+    // Tell the server this socket belongs to the room, so we receive future broadcasts
+    socket.emit("join-room", { roomCode });
 }
 
 // ---- Create room ----
@@ -194,7 +214,7 @@ joinForm.addEventListener("submit", async (event) => {
     }
 });
 
-// Copy room code 
+// ---- Copy room code ----
 copyCodeBtn.addEventListener("click", async () => {
     const code = roomCodeDisplay.textContent;
 
@@ -212,7 +232,7 @@ copyCodeBtn.addEventListener("click", async () => {
     }
 });
 
-// ---- Question list rendering ----
+// ---- Questions ----
 async function loadQuestions() {
     if (!currentRoomCode) return;
 
@@ -237,7 +257,6 @@ function renderQuestions(questions) {
     });
 }
 
-// ---- Add question ----
 addQuestionForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     questionError.textContent = "";
@@ -280,5 +299,20 @@ addQuestionForm.addEventListener("submit", async (event) => {
     } catch (err) {
         questionError.textContent = "Network error.";
         console.error(err);
+    }
+});
+
+// ---- Real-time: another player joined ----
+socket.on("player-joined", async () => {
+    if (!currentRoomCode) return;
+
+    try {
+        const response = await fetch(`http://localhost:3000/api/rooms/${currentRoomCode}`);
+        if (!response.ok) return;
+
+        const room = await response.json();
+        renderPlayerList(room.players);
+    } catch (err) {
+        console.error("player-joined refresh failed:", err);
     }
 });

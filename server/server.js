@@ -1,10 +1,19 @@
 import express from "express";
+import { createServer } from "http"
+import { Server } from "socket.io"
 import cors from "cors";
 import pool from "./db.js"
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+const httpServer = createServer(app);
+const io = new Server(httpServer, {
+    cors: {
+        origin: "*"
+    },
+});
 
 const PORT = 3000;
 
@@ -169,6 +178,12 @@ app.post("/api/rooms/:code/join", async (req, res) => {
 
         await client.query("COMMIT");
 
+        io.to(code).emit("player-joined", {
+            id: player.id,
+            name: player.name,
+            isHost: player.is_host
+        })
+
         res.status(201).json({
             roomCode: code,
             playerId: player.id,
@@ -308,6 +323,19 @@ app.get("/api/rooms/:code/questions", async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
+io.on("connection", (socket) => {
+    console.log("Socket connected:", socket.id);
+
+    socket.on("join-room", ({ roomCode }) => {
+        socket.join(roomCode);
+        console.log(`Socket ${socket.id} joined room ${roomCode}`)
+    })
+
+    socket.on("disconnect", () => {
+        console.log("Socket disconnected:", socket.id);
+    });
+});
+
+httpServer.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });
