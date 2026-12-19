@@ -39,6 +39,11 @@ const correctAnswer = document.getElementById("correct-answer");
 const questionError = document.getElementById("question-error");
 const waitingMessage = document.getElementById("waiting-message");
 
+const startGameBtn = document.getElementById("start-game-btn");
+const gameSection = document.getElementById("game");
+const gameProgress = document.getElementById("game-progress");
+const gameQuestionText = document.getElementById("game-question-text");
+
 // ---- State ----
 let pendingJoinCode = null;
 let currentRoomCode = null;
@@ -255,6 +260,8 @@ function renderQuestions(questions) {
         li.textContent = `${q.position}. ${q.text}`;
         questionList.appendChild(li);
     });
+
+    startGameBtn.disabled = questions.length === 0;
 }
 
 addQuestionForm.addEventListener("submit", async (event) => {
@@ -302,6 +309,36 @@ addQuestionForm.addEventListener("submit", async (event) => {
     }
 });
 
+startGameBtn.addEventListener("click", async () => {
+    startGameBtn.disabled = true;
+
+    try {
+        const response = await fetch(
+            `http://localhost:3000/api/rooms/${currentRoomCode}/start`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ playerId: currentPlayerId }),
+            }
+        );
+
+        if (!response.ok) {
+            let errorMessage = `Request failed (${response.status})`;
+            try {
+                const err = await response.json();
+                errorMessage = err.error || errorMessage;
+            } catch {}
+            alert(errorMessage);
+            startGameBtn.disabled = false;
+            return;
+        }
+    } catch (err) {
+        alert("Network error.");
+        console.error(err);
+        startGameBtn.disabled = false;
+    }
+});
+
 // ---- Real-time: another player joined ----
 socket.on("player-joined", async () => {
     if (!currentRoomCode) return;
@@ -315,4 +352,16 @@ socket.on("player-joined", async () => {
     } catch (err) {
         console.error("player-joined refresh failed:", err);
     }
+});
+
+socket.on("game-started", () => {
+    document.querySelector(".hero").hidden = true;
+    document.querySelector(".actions").hidden = true;
+    lobbySection.hidden = true;
+    gameSection.hidden = false;
+});
+
+socket.on("question-start", ({ id, text, position, total }) => {
+    gameProgress.textContent = `Question ${position} of ${total}`;
+    gameQuestionText.textContent = text;
 });

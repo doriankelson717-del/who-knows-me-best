@@ -323,6 +323,80 @@ app.get("/api/rooms/:code/questions", async (req, res) => {
     }
 });
 
+// Start the game (host only)
+app.post("/api/rooms/:code/start", async (req, res) => {
+    const code = req.params.code;
+    const { playerId } = req.body || {};
+
+    if (typeof playerId !== "string" || !playerId) {
+        return res.status(400).json({ error: "playerId is required." });
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const roomResult = await client.query(
+            "SELECT id, status FROM rooms WHERE code = $1 FOR UPDATE",
+            [code]
+        );
+        if (roomResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ error: "Room not found." });
+        }
+        const room = roomResult.rows[0];
+
+        if (room.status !== "lobby") {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ error: "Game already started or finished." });
+        }
+
+        const playerResult = await client.query(
+            "SELECT is_host FROM players WHERE id = $1 AND room_id = $2",
+            [playerId, room.id]
+        );
+        if (playerResult.rows.length === 0 || !playerResult.rows[0].is_host) {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "Only the host can start the game." });
+        }
+
+        const questionsResult = await client.query(
+            "SELECT id, text, position FROM questions WHERE room_id = $1 ORDER BY position ASC",
+            [room.id]
+        );
+        if (questionsResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ error: "Add at least one question before starting." });
+        }
+
+        await client.query(
+            "UPDATE rooms SET status = 'playing' WHERE id = $1",
+            [room.id]
+        );
+
+        await client.query("COMMIT");
+
+        const totalQuestions = questionsResult.rows.length;
+        const firstQuestion = questionsResult.rows[0];
+
+        io.to(code).emit("game-started", { totalQuestions });
+        io.to(code).emit("question-start", {
+            id: firstQuestion.id,
+            text: firstQuestion.text,
+            position: firstQuestion.position,
+            total: totalQuestions,
+        });
+
+        res.json({ ok: true });
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Database error." });
+    } finally {
+        client.release();
+    }
+});
+
 io.on("connection", (socket) => {
     console.log("Socket connected:", socket.id);
 

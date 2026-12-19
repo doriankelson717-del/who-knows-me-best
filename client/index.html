@@ -63,9 +63,15 @@
                         <button type="submit" id="add-question-btn">Add question</button>
                     </div>
                 </form>
+                <button type="button" id="start-game-btn" disabled>Start Game</button>
             </div>
 
             <p id="waiting-message" hidden>Waiting for the host to add questions…</p>
+        </section>
+        <section id="game" class="game" hidden>
+            <p id="game-progress" class="game-progress"></p>
+            <h2 id="game-question-text" class="game-question-text"></h2>
+            <p class="game-info">Each question has a 15-second timer.</p>
         </section>
     </main>
     <footer>

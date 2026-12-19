@@ -620,3 +620,55 @@ footer {
   margin-bottom: 0.5rem;
   min-height: 1.1em;
 }
+
+#start-game-btn {
+  display: block;
+  margin-top: 20px;
+  padding: 0.75rem 1.5rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: #7138d4;
+  border: none;
+  color: white;
+  border-radius: 8px;
+  width: 100%;
+}
+
+#start-game-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+#start-game-btn:hover:not(:disabled) {
+  background: #5c2db8;
+}
+
+.game {
+  text-align: center;
+  background: white;
+  padding: 40px;
+  border-radius: 15px;
+  box-shadow: 0 18px 40px rgba(255, 113, 57, 0.16);
+  max-width: 600px;
+  margin: 15px auto;
+}
+
+.game-progress {
+  color: #666;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.game-question-text {
+  font-size: 1.8rem;
+  color: #252850;
+  margin: 1rem 0 1.5rem;
+}
+
+.game-info {
+  color: #666;
+  font-style: italic;
+  font-size: 0.9rem;
+}
